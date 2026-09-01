@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abyssal Gold: Risk &amp; Resurface</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- ===== HUD (diving helmet visor) ===== -->
+<div id="hud" class="hidden">
+  <div id="payload" class="panel">
+    <div class="label">PAYLOAD</div>
+    <div id="inv-grid"></div>
+    <div class="bar"><div id="weight-fill"></div><span id="weight-text">0 / 100 kg</span></div>
+    <div id="overload" class="hidden blink">⚠ OVERLOADED</div>
+  </div>
+  <div id="radar" class="panel"><canvas id="radar-canvas" width="150" height="150"></canvas><div class="label center">ACOUSTIC RADAR</div></div>
+  <div id="zone-label"></div>
+  <div id="boss-bar" class="hidden"><div class="label" id="boss-name">BOSS</div><div class="bar red"><div id="boss-fill"></div></div></div>
+  <div id="vitals" class="panel">
+    <div class="row">
+      <canvas id="o2-gauge" width="110" height="110"></canvas>
+      <div class="stack">
+        <div class="label">HULL / HEALTH</div><div class="bar"><div id="hp-fill" class="green"></div></div>
+        <div class="label">PANIC</div><div class="bar"><div id="panic-fill" class="purple"></div></div>
+        <div class="label">DECOMPRESSION (BENDS)</div><div class="bar"><div id="bends-fill" class="orange"></div></div>
+        <div id="depth"><span id="depth-val">0</span> m <span id="depth-limit"></span></div>
+      </div>
+    </div>
+    <div id="breach" class="hidden blink">⚠ SUIT BREACH — [R] PATCH</div>
+    <div id="warn-line"></div>
+  </div>
+  <div id="weapon" class="panel">
+    <div class="label">WEAPON <span class="dim">[1-5 / scroll]</span></div>
+    <div id="weapon-name">—</div>
+    <div id="weapon-ammo"></div>
+    <div id="quick"></div>
+  </div>
+  <div id="toasts"></div>
+  <div id="objective"></div>
+</div>
+
+<!-- ===== MAIN MENU ===== -->
+<div id="menu" class="screen">
+  <div class="title-wrap">
+    <h1 class="title">ABYSSAL GOLD</h1>
+    <div class="subtitle">RISK &amp; RESURFACE</div>
+    <p class="tag">The heavier your pockets, the deeper your grave.</p>
+  </div>
+  <div class="menu-buttons">
+    <button id="btn-new" class="big">NEW CAREER</button>
+    <button id="btn-continue" class="big">CONTINUE</button>
+    <button id="btn-controls" class="big">CONTROLS</button>
+  </div>
+  <div id="controls-box" class="hidden box">
+    <h3>CONTROLS</h3>
+    <div class="ctl-grid">
+      <span>W A S D</span><span>Swim (look with the mouse)</span>
+      <span>SPACE</span><span>Ascend (slowly — or get the bends)</span>
+      <span>SHIFT</span><span>Descend fast / DASH with jet-thrusters</span>
+      <span>MOUSE</span><span>Aim · LEFT CLICK fire</span>
+      <span>E</span><span>Pick up loot · hold to cut safes · harvest bait · extract at the boat</span>
+      <span>R</span><span>Patch suit breach (welding tape)</span>
+      <span>G</span><span>Drop your heaviest item</span>
+      <span>Q / X / C</span><span>Drop bait / Drop flare / Fire sonic decoy</span>
+      <span>F</span><span>Flashlight on/off (stealth with Phantom Suit)</span>
+      <span>V</span><span>Sonar pulse (Acoustic Sonar Visor)</span>
+      <span>1–5 / WHEEL</span><span>Switch weapon</span>
+      <span>TAB</span><span>Shop (on the boat) · ESC pause</span>
+    </div>
+  </div>
+  <div class="footer">Prototype v0.1 · HTML5 Canvas · North Star Digital</div>
+</div>
+
+<!-- ===== OPENING STORY ===== -->
+<div id="story" class="screen hidden">
+  <div class="story-box">
+    <div id="story-text"></div>
+    <button id="btn-story-next" class="big">▶</button>
+  </div>
+</div>
+
+<!-- ===== SALVAGE BOAT / SHOP ===== -->
+<div id="shop" class="screen hidden">
+  <div class="shop-head">
+    <div><div class="label">THE SEABOUND SPIRIT · SALVAGE SHOP</div><div id="wallet" class="wallet">$0</div></div>
+    <div id="materials" class="materials"></div>
+    <div class="shop-tabs" id="shop-tabs"></div>
+  </div>
+  <div class="shop-body">
+    <div id="shop-list"></div>
+    <div id="shop-side">
+      <div class="label">LOADOUT</div>
+      <div id="loadout"></div>
+      <div class="label">BLACK MARKET PRICES</div>
+      <div id="market"></div>
+      <div class="label">CAREER</div>
+      <div id="career"></div>
+    </div>
+  </div>
+  <div class="shop-foot">
+    <div class="label">SELECT DIVE SITE</div>
+    <div id="sites"></div>
+    <label class="chk"><input type="checkbox" id="storm-chk"> Dive in a heavy storm (+60% loot, rogue currents)</label>
+    <button id="btn-dive" class="big gold">DIVE ▼</button>
+    <button id="btn-menu" class="small">Main Menu</button>
+  </div>
+</div>
+
+<!-- ===== DIVE SUMMARY ===== -->
+<div id="summary" class="screen hidden">
+  <div class="summary-box">
+    <h2 id="summary-title">EXTRACTED</h2>
+    <div id="summary-reason" class="dim"></div>
+    <div id="conveyor"></div>
+    <div id="summary-lines"></div>
+    <div id="restore-box" class="hidden">
+      <div class="label">RESTORATION BENCH — clean barnacled artifacts ($200 each, 3× value on a lucky pass)</div>
+      <div id="restore-items"></div>
+    </div>
+    <div class="total">TOTAL: <span id="summary-total">$0</span></div>
+    <button id="btn-summary-ok" class="big gold">RETURN TO BOAT</button>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden"><div class="box"><h2>PAUSED</h2><p>Press ESC to resume. <button id="btn-abort" class="small">Abort dive (lose haul)</button></p></div></div>
+
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/world.js"></script>
+<script src="js/player.js"></script>
+<script src="js/creatures.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
