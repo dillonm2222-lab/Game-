@@ -67,9 +67,9 @@ Artifacts may be barnacled. The Restoration Bench cleans them for $200: 20 % cha
 |---|---|---|---|---|
 | Pike | Easy | 2 | Chases, nips, retreats | One spear. Harvest for bait. |
 | Electric Eel | Easy | 1 | Hides at wrecks, lunges, 3 s stun | Spot it first. |
-| Reef Shark | Moderate | 14 | Circles, telegraphs, charges at your last position | Dodge with WASD, hit the gills. Nose hit = 3 s stun. Tail hit = permanent slow. |
+| Reef Shark | Moderate | 12 | Circles, telegraphs, charges at your last position | Dodge with WASD, hit the gills for 2x damage. Nose hit = 3 s stun. Tail hit = permanent slow. |
 | Giant Moray | Moderate | 10 | Anchored ambusher, grabs and chews | Mash WASD, or kill it before it reaches you. |
-| Great White | Boss | 70 | Faster, wider circles, heavy bites, tears suits | Torpedoes, bait, decoys. |
+| Great White | Boss | 55 | Faster, wider circles, heavy bites, tears suits | Torpedoes, bait, decoys. |
 | Abyssal Kraken | Boss | 260 | Three phases (below) | Endgame gear. |
 
 **Ecosystem rules.** Predators go for a sonic decoy first, then bait, then the diver. Flares scare non-boss predators.
@@ -90,7 +90,7 @@ Reward: a Kraken Eye (unlocks the Railgun) and the Solid Gold Monolith.
 ## 8. Shop and progression
 
 **Suits:** Neoprene ($0, 60 m) → Titanium-Mesh ($4.5k, 150 m) → Atmospheric Triton ($12.5k, 320 m) → Powered Goliath ($35k, 700 m, floodlights, half weight penalty) → Bioluminescent Phantom ($75k + 5 crystals, stealth).
-**Weapons:** Speargun ($800) → Power-Lance ($3.2k) → Shock-Rifle ($8.5k) → Torpedo ($22k) → Railgun ($60k + Kraken Eye).
+**Weapons:** Speargun ($800, 5 dmg, 30 spears) → Power-Lance ($3.2k) → Shock-Rifle ($8.5k) → Torpedo ($22k) → Railgun ($60k + Kraken Eye).
 **O2:** Single → Twin ($2.5k) → Rebreather ($7k, silent) → Nuclear Synthesizer ($30k, infinite, meltdown risk).
 **Propulsion:** Standard → Split fins ($600) → Carbon ($1.8k) → Jet-Thrusters ($5.5k, dash) → Cavitation Jets ($14k).
 **Lights:** Halogen → LED ($1.2k) → UV ($4k) → Acoustic Sonar Visor ($16k).
@@ -99,9 +99,27 @@ Reward: a Kraken Eye (unlocks the Railgun) and the Solid Gold Monolith.
 
 Ammo refills free at the boat. Supplies are consumed per dive.
 
+### Salvage Rig (carry capacity)
+
+| Tier | Rig | Capacity | Slots | Cost | Extra |
+|---|---|---|---|---|---|
+| 1 | Mesh Catch Bag | 100 kg | 12 | free | |
+| 2 | Cargo Harness | 140 kg | 18 | $1,800 | |
+| 3 | Lift-Bag Kit | 180 kg | 24 | $5,500 | Items over 20 kg count half toward the speed penalty |
+| 4 | Salvage Drone | 240 kg | 30 | $16,000 | Drone follows the diver and carries its own light |
+
+Suits add a smaller capacity bonus on top (0 / 20 / 40 / 60 / 60 kg). Capacity raises the ceiling; the weight penalty still scales with how full the rig is.
+
+### Contracts
+
+Three contracts are always posted on the boat. Each is one plain sentence with a progress counter and a cash reward, paid at extraction.
+Kinds: kill N of a creature, bring back N items of a tier, reach a depth, recover a named item, extract with a haul value (per dive),
+extract with no breach (per dive), harvest bait, patch breaches, kill a boss. A new career starts with three tutorial contracts.
+Contracts for deeper sites unlock with the suit tier. Any contract can be abandoned for a different one.
+
 ## 9. Economy
 
-Every item sold multiplies by its tier's market price. Each sale of a tier drops that tier's price 7 % (floor 35 %).
+Every item sold multiplies by its tier's market price. Each sale of a tier drops that tier's price 4 % (floor 40 %).
 Prices recover about 12 % of the gap each dive and can overshoot to 130 %. Flooding the market with doubloons forces you to change biomes.
 Predator kills pay bounties. Storm dives raise loot value 60 % but add rogue currents.
 

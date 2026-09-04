@@ -8,14 +8,15 @@ Player.create = function (save, biome) {
   const tank = DATA.TANKS[save.tank - 1];
   const fins = DATA.FINS[save.fins - 1];
   const light = DATA.LIGHTS[save.light - 1];
+  const rig = DATA.RIGS[(save.rig || 1) - 1];
   const p = {
     x: 0, y: 40, vx: 0, vy: 0, radius: DATA.CONST.PLAYER_RADIUS,
-    suit, tank, fins, light,
+    suit, tank, fins, light, rig, slots: rig.slots, drone: rig.drone ? { x: 0, y: 0 } : null,
     maxHp: suit.maxHp, hp: suit.maxHp,
     maxO2: tank.o2, o2: tank.o2,
     o2Burn: DATA.CONST.BASE_O2_BURN,
     breaches: 0,
-    weight: 0, capacity: suit.capacity, overloaded: false,
+    weight: 0, capacity: rig.capacity + suit.capacity, overloaded: false,
     baseSpeed: DATA.CONST.BASE_SPEED * fins.speedMult, speed: DATA.CONST.BASE_SPEED * fins.speedMult,
     inventory: [], bait: 0,
     panic: 0, narcosis: 0, stun: 0, grabbed: null, grabMash: 0,
@@ -47,6 +48,7 @@ Player.effectiveWeight = function (p, save) {
   for (const it of p.inventory) {
     let iw = it.weight;
     if (it.legendary && save.boat.winch) iw *= 0.5;
+    if (iw >= 20 && p.rig && p.rig.heavyRelief) iw *= (1 - p.rig.heavyRelief);
     w += iw;
   }
   return w;
@@ -67,7 +69,9 @@ Player.updatePhysicsStats = function (p, save) {
 };
 
 Player.canCarry = function (p, item, save) {
-  const w = item.legendary && save.boat.winch ? item.weight * 0.5 : item.weight;
+  if (p.inventory.length >= p.slots) return false;
+  let w = item.legendary && save.boat.winch ? item.weight * 0.5 : item.weight;
+  if (w >= 20 && p.rig.heavyRelief) w *= (1 - p.rig.heavyRelief);
   return p.weight + w <= p.capacity * 1.25;
 };
 
@@ -76,6 +80,7 @@ Player.takeDamage = function (game, amount, source, breachChance) {
   if (p.invuln > 0 || !p.alive) return false;
   const dmg = amount * (1 - p.suit.armor);
   p.hp -= dmg;
+  World.text(game.world, p.x, p.y - 26, '-' + Math.round(dmg), '#f87171');
   p.hurtFlash = 0.35;
   p.invuln = 0.8;
   p.panic = Math.min(100, p.panic + 14);
@@ -83,6 +88,7 @@ Player.takeDamage = function (game, amount, source, breachChance) {
   Audio.play('hurt');
   if (Math.random() < (breachChance || 0) * (1 - p.suit.armor * 0.5)) {
     p.breaches++;
+    Contracts.event(game, 'breach');
     UI.toast('SUIT BREACH — press R to patch (tape: ' + p.tools.tape + ')', 'warn');
     Audio.play('breach');
   }
@@ -112,6 +118,7 @@ Player.patchLeak = function (game) {
   if (p.tools.tape <= 0) { UI.toast('Out of welding tape!', 'warn'); return; }
   p.tools.tape--;
   p.breaches--;
+  Contracts.event(game, 'patch');
   UI.toast('Breach patched. Tape left: ' + p.tools.tape, 'good');
   Audio.play('patch');
 };
@@ -122,6 +129,9 @@ Player.update = function (game, dt) {
 
   Player.updatePhysicsStats(p, save);
   p.depth = Math.max(0, p.y / world.biome.pxPerM);
+  if (p.depth > (game.diveStats ? game.diveStats.maxDepth : 0)) Contracts.event(game, 'depth', p.depth);
+  // Salvage drone trails the diver
+  if (p.drone) { p.drone.x += (p.x - p.facing * 42 - p.drone.x) * 0.08; p.drone.y += (p.y - 30 + Math.sin(game.time * 2) * 6 - p.drone.y) * 0.08; }
 
   // Timers
   p.cooldown = Math.max(0, p.cooldown - dt);
@@ -270,6 +280,7 @@ Player.interact = function (game) {
   for (const c of world.creatures) {
     if (!c.alive && !c.harvested && c.def.bait && Math.hypot(c.x - p.x, c.y - p.y) < 50) {
       c.harvested = true; p.bait++;
+      Contracts.event(game, 'bait');
       UI.toast('Harvested ' + c.def.name + ' meat as bait (Q to drop). Bait: ' + p.bait, 'good');
       return;
     }
@@ -293,7 +304,8 @@ Player.interact = function (game) {
 
 Player.pickup = function (game, l) {
   const p = game.player, save = game.save, world = game.world;
-  if (!Player.canCarry(p, l, save)) { UI.toast('Too heavy! Drop loot (G) or you cannot lift this.', 'warn'); return; }
+  if (p.inventory.length >= p.slots) { UI.toast('Rig full (' + p.slots + ' slots). Drop something (G) or buy a bigger Salvage Rig.', 'warn'); return; }
+  if (!Player.canCarry(p, l, save)) { UI.toast('Too heavy! Drop loot (G) or buy a bigger Salvage Rig.', 'warn'); return; }
   l.picked = true;
   p.inventory.push(l);
   Player.updatePhysicsStats(p, save);

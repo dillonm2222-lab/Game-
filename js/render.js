@@ -115,6 +115,12 @@ Render.draw = function (game) {
   // Silt / ink clouds (world-space)
   for (const ic of world.inkClouds) { const a = Math.min(1, ic.t / ic.max) * (ic.silt ? 0.5 : 0.85); ctx.fillStyle = 'rgba(' + ic.color + ',' + a + ')'; ctx.beginPath(); ctx.arc(ic.x, ic.y, ic.r, 0, 6.28); ctx.fill(); }
 
+  // Floating combat text
+  ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
+  for (const t of world.texts) { ctx.globalAlpha = Math.min(1, t.t); ctx.fillStyle = '#000'; ctx.fillText(t.text, t.x + 1, t.y + 1); ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); }
+  ctx.globalAlpha = 1; ctx.textAlign = 'left';
+  // Salvage drone
+  if (p.drone) { ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.ellipse(p.drone.x, p.drone.y, 12, 7, 0, 0, 6.28); ctx.fill(); ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(p.drone.x + p.facing * 9, p.drone.y, 3, 0, 6.28); ctx.fill(); ctx.strokeStyle = 'rgba(148,163,184,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.drone.x, p.drone.y); ctx.lineTo(p.x, p.y); ctx.stroke(); }
   // Player
   Render.diver(ctx, p, game);
   ctx.restore();
@@ -256,6 +262,7 @@ Render.lighting = function (game) {
     gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     l.fillStyle = gr; l.beginPath(); l.moveTo(sx, sy); l.arc(sx, sy, R, p.aim - cone, p.aim + cone); l.closePath(); l.fill();
   }
+  if (p.drone) { const dx = p.drone.x - cam.x, dy = p.drone.y - cam.y; const g = l.createRadialGradient(dx, dy, 5, dx, dy, 170); g.addColorStop(0, 'rgba(0,0,0,0.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); l.fillStyle = g; l.beginPath(); l.arc(dx, dy, 170, 0, 6.28); l.fill(); }
   // Flares & loot glows & decoys
   for (const f of world.flares) { const fx = f.x - cam.x, fy = f.y - cam.y; const g = l.createRadialGradient(fx, fy, 5, fx, fy, 230); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); l.fillStyle = g; l.beginPath(); l.arc(fx, fy, 230, 0, 6.28); l.fill(); }
   for (const lt of world.loot) { if (lt.picked) continue; const lx = lt.x - cam.x, ly = lt.y - cam.y; if (lx < -50 || lx > W + 50 || ly < -50 || ly > H + 50) continue; const r = lt.tier === 'legendary' ? 60 : lt.tier === 'epic' ? 40 : 18; const g = l.createRadialGradient(lx, ly, 1, lx, ly, r); g.addColorStop(0, 'rgba(0,0,0,0.8)'); g.addColorStop(1, 'rgba(0,0,0,0)'); l.fillStyle = g; l.beginPath(); l.arc(lx, ly, r, 0, 6.28); l.fill(); }

@@ -10,20 +10,28 @@ const SAVE_KEY = 'abyssalGoldSave_v1';
 
 Game.defaultSave = function () {
   return {
-    wallet: 600, suit: 1, tank: 1, fins: 1, light: 1, weapons: { speargun: true }, boat: {},
+    wallet: 600, suit: 1, tank: 1, fins: 1, light: 1, rig: 1, weapons: { speargun: true }, boat: {}, contracts: [], contractsDone: [],
     supplies: { tape: 2, flare: 1, decoy: 0, torch: 0 }, crystals: 0, krakenEyes: 0,
     market: Object.assign({}, DATA.MARKET_DEFAULT),
     stats: { dives: 0, deaths: 0, earned: 0, kills: 0, bossKills: 0, best: 0 }, storySeen: false,
   };
 };
-Game.load = function () { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.stats ? s : null; } catch (e) { return null; } };
+Game.load = function () {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!s || !s.stats) return null;
+    const d = Game.defaultSave();   // fill fields added after the save was written
+    for (const k in d) if (s[k] === undefined) s[k] = d[k];
+    return s;
+  } catch (e) { return null; }
+};
 Game.persist = function () { try { localStorage.setItem(SAVE_KEY, JSON.stringify(Game.save)); } catch (e) { } };
 
 Game.init = function () {
   Render.init($('game'));
   Game.effects = { shake: 0, inkAlpha: 0, sonar: 0, flash: 0, pickupFlash: 0, swing: null };
-  $('btn-new').onclick = () => { Audio.init(); Audio.play('click'); Game.save = Game.defaultSave(); Game.persist(); UI.showStory(() => { Game.save.storySeen = true; Game.persist(); UI.renderShop(Game); }); };
-  $('btn-continue').onclick = () => { Audio.init(); Audio.play('click'); Game.save = Game.load() || Game.defaultSave(); UI.renderShop(Game); };
+  $('btn-new').onclick = () => { Audio.init(); Audio.play('click'); Game.save = Game.defaultSave(); Contracts.refill(Game.save); Game.persist(); UI.showStory(() => { Game.save.storySeen = true; Game.persist(); UI.renderShop(Game); }); };
+  $('btn-continue').onclick = () => { Audio.init(); Audio.play('click'); Game.save = Game.load() || Game.defaultSave(); Contracts.refill(Game.save); UI.renderShop(Game); };
   $('btn-controls').onclick = () => { $('controls-box').classList.toggle('hidden'); };
   $('btn-dive').onclick = () => { Audio.init(); Game.startDive(UI.site, $('storm-chk').checked); };
   $('btn-menu').onclick = () => { Game.persist(); Game.state = 'menu'; UI.showScreen('menu'); };
@@ -92,6 +100,7 @@ Game.startDive = function (biomeId, storm) {
   Game.effects = { shake: 0, inkAlpha: 0, sonar: 0, flash: 0, pickupFlash: 0, swing: null };
   Game.kills = {}; Game.scoreKills = 0; Game.diveTime = 0; Game.paused = false; Game.keys = {};
   Game.camera.x = Game.player.x - Render.W / 2; Game.camera.y = 0;
+  Contracts.startDive(Game);
   Game.state = 'dive';
   UI.showScreen('dive');
   UI.toast('Dive site: ' + biome.name + (storm ? ' — HEAVY STORM' : '') + '. WASD to swim, mouse to aim. Return to the boat and press E to extract.', '');
@@ -113,15 +122,20 @@ Game.endDive = function (success, reason) {
     for (const it of p.inventory) {
       const mult = s.market[it.tier];
       result.items.push({ name: it.name, tier: it.tier, base: it.value, mult, sale: it.value * mult, barnacled: it.barnacled, restored: 0 });
-      s.market[it.tier] = Math.max(0.35, s.market[it.tier] * 0.93); // flooding the market drops prices
+      s.market[it.tier] = Math.max(0.4, s.market[it.tier] * 0.96); // flooding the market drops prices
       if (it.crystal) s.crystals = (s.crystals || 0) + 1;
     }
     if (Game.scoreKills) result.extra.push(['Predator bounties', fmt(Game.scoreKills)]);
+    Contracts.event(Game, 'extract', { items: p.inventory, value: p.inventory.reduce((a, i) => a + i.value, 0) });
+    const pay = Contracts.payout(Game);
+    for (const l of pay.lines) result.extra.push([l[0], fmt(l[1])]);
+    result.contractPay = pay.total;
     if (p.bends > 35 && !s.boat.decomp) {
       const pct = s.boat.medic ? 0.1 : 0.25; result.penalty = pct;
       result.extra.push(['Medical bill (decompression sickness)', '-' + Math.round(pct * 100) + '% of haul']);
     }
   }
+  if (!success) for (const c of s.contracts || []) if (c.perDive) { c.progress = 0; c.done = false; }
   // market recovers toward 100% each dive
   for (const t in s.market) s.market[t] = Math.min(1.3, s.market[t] + (1 - s.market[t]) * 0.12 + 0.02);
   Game.persist();
@@ -131,12 +145,13 @@ Game.endDive = function (success, reason) {
 Game.summaryTotal = function (r) {
   let t = r.items.reduce((a, i) => a + i.sale, 0) + (r.success ? Game.scoreKills : 0);
   t *= (1 - r.penalty);
+  t += r.contractPay || 0;
   for (const e of r.extra) if (typeof e[1] === 'string' && e[1].startsWith('-$')) t -= parseInt(e[1].slice(2));
   return Math.max(0, t);
 };
 
 Game.finishSummary = function (r) {
-  const total = Game.summaryTotal(r);
+  const total = Math.round(Game.summaryTotal(r));
   Game.save.wallet += total; Game.save.stats.earned += total; Game.save.stats.best = Math.max(Game.save.stats.best, total);
   Game.persist();
   Game.state = 'shop';

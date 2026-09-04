@@ -62,7 +62,9 @@ Creatures.damage = function (game, c, dmg, info) {
   if (!c.alive) return;
   info = info || {};
   if (c.type === 'kraken') return Creatures.damageKraken(game, c, dmg, info);
+  if (info.gill) { dmg *= 2; }
   c.hp -= dmg;
+  World.text(game.world, c.x, c.y - c.radius - 18, Math.round(dmg) + (info.gill ? ' GILLS ×2' : info.nose ? ' NOSE' : info.tail ? ' TAIL' : ''), info.gill ? '#fbbf24' : '#fff');
   c.hitFlash = 0.15;
   c.alert = 20;
   Audio.play('hit');
@@ -76,6 +78,8 @@ Creatures.kill = function (game, c) {
   c.alive = false; c.deathT = 0;
   game.kills[c.type] = (game.kills[c.type] || 0) + 1;
   game.scoreKills += c.def.score;
+  World.text(game.world, c.x, c.y - c.radius - 30, '+$' + c.def.score + ' bounty', '#4ade80');
+  Contracts.event(game, 'kill', c.type);
   Audio.play('kill');
   if (game.player.grabbed === c) game.player.grabbed = null;
   UI.toast(c.def.name + ' killed' + (c.def.bait ? ' — press E on carcass for bait' : ''), 'good');
@@ -242,7 +246,7 @@ Creatures.damageKraken = function (game, k, dmg, info) {
     if (k.tentacles.filter(t => !t.alive).length >= 3) { k.phase = 2; k.inkT = 0.1; UI.toast('PHASE 2 — it\'s blinding you. Sonar visor or a flare!', 'warn'); Audio.play('roar'); }
     return;
   }
-  k.hp -= dmg; k.hitFlash = 0.15; k.alert = 20; Audio.play('hit');
+  k.hp -= dmg; k.hitFlash = 0.15; k.alert = 20; Audio.play('hit'); World.text(game.world, k.x, k.y - 120, Math.round(dmg), '#fff');
   if (k.phase === 2 && k.hp < k.maxHp * 0.4) { k.phase = 3; k.dragT = 60; UI.toast('PHASE 3 — it has the winch line! 60 s before the cables snap!', 'warn'); Audio.play('alert'); }
   if (k.hp <= 0) Creatures.kill(game, k);
 };

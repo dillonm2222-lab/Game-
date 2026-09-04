@@ -95,8 +95,9 @@ Weapons.limbInfo = function (c, hx, hy) {
   const info = { hx, hy };
   if (c.type !== 'shark' && c.type !== 'greatwhite') return info;
   const rel = (hx - c.x) * c.facing;
-  if (rel > c.radius * 0.45) info.nose = true;
-  else if (rel < -c.radius * 0.45) info.tail = true;
+  if (rel > c.radius * 0.9) info.nose = true;
+  else if (rel > c.radius * 0.25) info.gill = true;   // weak spot: just behind the head
+  else if (rel < -c.radius * 0.6) info.tail = true;
   return info;
 };
 

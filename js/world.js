@@ -13,7 +13,7 @@ World.generate = function (biome, save, opts) {
   const world = {
     biome, width: biome.width, height,
     blocks: [], loot: [], creatures: [], projectiles: [], particles: [], bubbles: [],
-    flares: [], baits: [], decoys: [], inkClouds: [], debris: [], hazards: [], beams: [],
+    flares: [], baits: [], decoys: [], inkClouds: [], debris: [], hazards: [], beams: [], texts: [],
     boatX: biome.width * 0.5, storm: !!opts.storm, blackTide: 0, blackTideCd: rand(60, 120),
     pull: null, wrecks: [], collapseTimer: 0, time: 0, legendaryAlert: false,
     floorY: [], seed: Math.random(),
@@ -89,7 +89,8 @@ World.generate = function (biome, save, opts) {
   };
   const placeLoot = (x, y, def) => {
     const item = Object.assign({}, def, { x, y, picked: false, opened: false, cutting: 0, id: def.id + '_' + world.loot.length });
-    item.value = Math.round(def.value * biome.lootBoost * rand(0.85, 1.25));
+    const boost = (def.tier === 'rare' || def.tier === 'epic') ? 1 + (biome.lootBoost - 1) * 0.4 : biome.lootBoost; // early sites boost cheap loot most
+    item.value = Math.round(def.value * boost * rand(0.85, 1.25));
     item.barnacled = def.artifact && Math.random() < 0.6;
     world.loot.push(item);
   };
@@ -192,6 +193,10 @@ World.lineBlocked = function (world, x1, y1, x2, y2) {
     if (World.pointSolid(world, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return true;
   }
   return false;
+};
+
+World.text = function (world, x, y, text, color) {
+  world.texts.push({ x, y, text, color: color || '#fff', t: 1.1, vy: -0.7 });
 };
 
 World.spawnBubbles = function (world, x, y, n) {
@@ -364,5 +369,7 @@ World.update = function (game, dt) {
     if (q.x < 0) q.x = world.width; if (q.x > world.width) q.x = 0;
   }
   for (const b of world.bubbles) { b.t -= dt; b.x += b.vx; b.y += b.vy; b.vy -= 0.02; }
+  for (const t of world.texts) { t.t -= dt; t.y += t.vy; }
+  world.texts = world.texts.filter(t => t.t > 0);
   world.bubbles = world.bubbles.filter(b => b.t > 0 && b.y > 0);
 };

@@ -25,7 +25,7 @@ UI.updateHUD = function (game) {
   const p = game.player, w = game.world, b = w.biome;
   // Payload
   const grid = $('inv-grid'); grid.innerHTML = '';
-  const slots = Math.max(12, Math.ceil(p.inventory.length / 6) * 6);
+  const slots = p.slots || 12;
   for (let i = 0; i < slots; i++) {
     const it = p.inventory[i]; const d = document.createElement('div');
     d.className = 'slot' + (it ? ' ' + it.tier : ''); d.title = it ? it.name : ''; d.textContent = it ? it.weight + 'kg' : '';
@@ -74,7 +74,9 @@ UI.updateHUD = function (game) {
     else if (boss.type === 'kraken') name += ' — PHASE ' + boss.phase + (boss.phase === 3 ? ' · CABLES SNAP IN ' + Math.ceil(boss.dragT) + 's' : '');
     $('boss-name').textContent = name; $('boss-fill').style.width = (frac * 100) + '%';
   }
-  $('objective').textContent = 'Haul: ' + fmt(p.inventory.reduce((s, i) => s + i.value, 0)) + ' · ' + p.inventory.length + ' items · ' + Math.floor(game.diveTime / 60) + ':' + String(Math.floor(game.diveTime % 60)).padStart(2, '0');
+  let obj = '<div>Haul: ' + fmt(p.inventory.reduce((s, i) => s + i.value, 0)) + ' · ' + p.inventory.length + '/' + p.slots + ' slots · ' + Math.floor(game.diveTime / 60) + ':' + String(Math.floor(game.diveTime % 60)).padStart(2, '0') + '</div>';
+  for (const c of game.save.contracts || []) obj += '<div class="hc' + (c.done ? ' done' : '') + '">' + (c.done ? '✓ ' : '☐ ') + c.text + ' <span class="dim">' + Contracts.progressText(c) + ' · ' + fmt(c.reward) + '</span></div>';
+  $('objective').innerHTML = obj;
   UI.radar(game);
 };
 
@@ -135,57 +137,6 @@ UI.showStory = function (onDone) {
   const draw = () => { $('story-text').innerHTML = UI.STORY[i]; $('btn-story-next').textContent = i === UI.STORY.length - 1 ? 'BEGIN' : '▶'; };
   $('btn-story-next').onclick = () => { Audio.play('click'); i++; if (i >= UI.STORY.length) { onDone(); } else draw(); };
   draw();
-};
-
-// ---------- SHOP ----------
-UI.TABS = [['suits', 'SUITS'], ['weapons', 'WEAPONS'], ['tanks', 'O2 TANKS'], ['fins', 'PROPULSION'], ['lights', 'LIGHTS & IMAGING'], ['boat', 'BOAT & CREW'], ['supplies', 'SUPPLIES']];
-
-UI.renderShop = function (game) {
-  const s = game.save;
-  UI.showScreen('shop');
-  $('wallet').textContent = fmt(s.wallet);
-  $('materials').innerHTML = 'Abyssal Crystals: <b>' + (s.crystals || 0) + '</b> · Kraken Eyes: <b>' + (s.krakenEyes || 0) + '</b>';
-  const tabs = $('shop-tabs'); tabs.innerHTML = '';
-  for (const [id, label] of UI.TABS) { const b = document.createElement('button'); b.textContent = label; b.className = id === UI.shopTab ? 'active' : ''; b.onclick = () => { UI.shopTab = id; Audio.play('click'); UI.renderShop(game); }; tabs.appendChild(b); }
-  const list = $('shop-list'); list.innerHTML = '';
-  const row = (o) => {
-    const el = document.createElement('div'); el.className = 'item' + (o.owned ? ' owned' : '') + (o.locked ? ' locked' : '');
-    el.innerHTML = '<div class="tier">' + o.tier + '</div><div class="info"><div class="name">' + o.name + '</div><div class="desc">' + o.desc + (o.req ? ' <span style="color:#c084fc">Requires: ' + o.req + '</span>' : '') + '</div></div><div class="cost">' + (o.owned ? 'OWNED' : o.cost === 0 ? 'FREE' : fmt(o.cost)) + '</div>';
-    const btn = document.createElement('button');
-    if (o.owned) { btn.textContent = o.equipLabel || 'EQUIPPED'; btn.className = 'own'; btn.disabled = true; }
-    else { btn.textContent = 'BUY'; btn.disabled = o.locked || s.wallet < o.cost; btn.onclick = () => { o.buy(); UI.renderShop(game); }; }
-    el.appendChild(btn); list.appendChild(el);
-  };
-  const track = (arr, key) => arr.forEach((it, i) => {
-    const need = it.crystals && (s.crystals || 0) < it.crystals;
-    row({ tier: 'T' + it.tier, name: it.name, desc: it.desc, cost: it.cost, owned: s[key] >= it.tier, locked: i > 0 && s[key] < it.tier - 1 || need, req: it.crystals ? it.crystals + ' Abyssal Crystals' : '', equipLabel: s[key] === it.tier ? 'EQUIPPED' : 'OWNED',
-      buy: () => Game.buy(key, it) });
-  });
-  if (UI.shopTab === 'suits') track(DATA.SUITS, 'suit');
-  if (UI.shopTab === 'tanks') track(DATA.TANKS, 'tank');
-  if (UI.shopTab === 'fins') track(DATA.FINS, 'fins');
-  if (UI.shopTab === 'lights') track(DATA.LIGHTS, 'light');
-  if (UI.shopTab === 'weapons') DATA.WEAPON_ORDER.forEach((id, i) => {
-    const w = DATA.WEAPONS[id]; const needEye = w.crystals && (s.krakenEyes || 0) < w.crystals;
-    row({ tier: 'W' + (i + 1), name: w.name, desc: w.desc + ' DMG ' + w.dmg + (w.ammo !== Infinity ? ' · ammo ' + w.ammo : ''), cost: w.cost, owned: !!s.weapons[id], locked: needEye, req: w.crystals ? '1 Kraken Eye' : '', equipLabel: 'OWNED', buy: () => Game.buy('weapon', { id, cost: w.cost }) });
-  });
-  if (UI.shopTab === 'boat') Object.keys(DATA.BOAT).forEach(id => { const b = DATA.BOAT[id]; row({ tier: '⚓', name: b.name, desc: b.desc, cost: b.cost, owned: !!s.boat[id], equipLabel: 'INSTALLED', buy: () => Game.buy('boat', { id, cost: b.cost }) }); });
-  if (UI.shopTab === 'supplies') Object.keys(DATA.SUPPLIES).forEach(id => { const it = DATA.SUPPLIES[id]; row({ tier: s.supplies[id] + '/' + it.max, name: it.name, desc: it.desc, cost: it.cost, owned: false, locked: s.supplies[id] >= it.max, buy: () => Game.buy('supply', { id, cost: it.cost }) }); });
-  // Side panel
-  const suit = DATA.SUITS[s.suit - 1], tank = DATA.TANKS[s.tank - 1], fins = DATA.FINS[s.fins - 1], light = DATA.LIGHTS[s.light - 1];
-  $('loadout').innerHTML = '<div>Suit: ' + suit.name + ' (' + suit.maxDepth + ' m · ' + suit.capacity + ' kg)</div><div>O2: ' + tank.name + '</div><div>Fins: ' + fins.name + '</div><div>Light: ' + light.name + '</div><div>Weapons: ' + (Weapons.owned(s).map(w => DATA.WEAPONS[w].name).join(', ') || 'none') + '</div><div>Supplies: tape ' + s.supplies.tape + ' · flare ' + s.supplies.flare + ' · decoy ' + s.supplies.decoy + ' · torch ' + s.supplies.torch + '</div>';
-  $('market').innerHTML = Object.keys(s.market).map(t => '<div style="color:' + DATA.TIERS[t].color + '">' + DATA.TIERS[t].name + ': ' + Math.round(s.market[t] * 100) + '%</div>').join('');
-  $('career').innerHTML = '<div>Dives: ' + s.stats.dives + ' · Deaths: ' + s.stats.deaths + '</div><div>Earned: ' + fmt(s.stats.earned) + '</div><div>Kills: ' + s.stats.kills + ' · Boss kills: ' + s.stats.bossKills + '</div><div>Best haul: ' + fmt(s.stats.best) + '</div>';
-  // Sites
-  const sites = $('sites'); sites.innerHTML = '';
-  for (const b of DATA.BIOMES) {
-    const btn = document.createElement('button'); const ok = s.suit >= b.requiredSuit;
-    btn.innerHTML = b.name + '<small>' + b.subtitle + (ok ? '' : ' · needs Suit T' + b.requiredSuit) + '</small>';
-    btn.className = UI.site === b.id ? 'active' : ''; btn.disabled = !ok;
-    btn.onclick = () => { UI.site = b.id; Audio.play('click'); UI.renderShop(game); };
-    sites.appendChild(btn);
-  }
-  if (!DATA.BIOMES.find(b => b.id === UI.site && s.suit >= b.requiredSuit)) UI.site = 'lake';
 };
 
 // ---------- SUMMARY ----------

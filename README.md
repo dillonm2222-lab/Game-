@@ -47,14 +47,18 @@ Locked safes need blowtorch fuel. Legendary loot triggers a map-wide predator al
 
 **Six creatures across three difficulty bands.**
 - Easy: Pike (nips and tears the suit), Electric Eel (lunges and disables your controls for 3 s). Both can be harvested for bait.
-- Moderate: Reef Shark (circles, then charges; dodge and hit the gills; nose hits stun, tail hits slow), Giant Moray (ambushes from wrecks and holds you until you mash WASD).
+- Moderate: Reef Shark (circles, then charges; dodge and hit the gills for double damage; nose hits stun, tail hits slow), Giant Moray (ambushes from wrecks and holds you until you mash WASD).
 - Boss: Great White (ocean mid-boss), Abyssal Kraken (three-phase trench boss: sever embedded tentacles, survive the ink blind with sonar or flares, then win a 60-second DPS race before the winch cables snap).
 
 **Vitals that matter.** Oxygen (tank tiers), health with armor, suit breaches that leak O2 until patched, a panic meter that
 triggers Nitrogen Narcosis (inverted controls, hallucinated gold, triple O2 burn) at 100 %, and decompression sickness if you ascend too fast.
 
-**A deep shop.** 5 suits, 5 weapons, 4 O2 tanks, 5 propulsion tiers, 4 lights (including UV and sonar), 6 boat and crew
-upgrades, and 4 consumables. The endgame suit and railgun need Abyssal Crystals and a Kraken Eye you can only get by diving.
+**A deep shop.** Upgrade rails with drawn icons and before/after stat tables: 5 suits, 4 Salvage Rigs (carry capacity and slots,
+up to a loot-holding drone), 5 weapons, 4 O2 tanks, 5 propulsion tiers, 4 lights (including UV and sonar), 6 boat and crew
+upgrades, and 4 consumables. A live diver preview changes as you buy. The endgame suit and railgun need Abyssal Crystals and a Kraken Eye you can only get by diving.
+
+**Contracts.** Three plain-English paid jobs are always posted on the boat ("Kill 2 Pikes", "Dive down to 25 m", "Bring back 2 green items").
+Progress shows on the HUD during the dive and completed contracts pay out at extraction. Harder sites unlock bigger contracts.
 
 **Systems that keep it interesting.**
 - Dynamic structural collapse: linger in a wreck, ram it with a shark, or set off a torpedo and doors seal while debris falls.
@@ -77,7 +81,9 @@ js/world.js       procedural terrain, wrecks, loot placement, collapse, black ti
 js/creatures.js   AI for each creature and the kraken boss phases
 js/weapons.js     projectile, melee, chain-lightning, explosive and railgun weapons, limb targeting
 js/render.js      canvas rendering, depth darkness, flashlight, sonar wireframe, post effects
-js/ui.js          HUD, radar, story scene, shop, dive summary
+js/ui.js          HUD, radar, story scene, dive summary
+js/shop.js        upgrade rails, icons, stat deltas, diver preview, contracts board
+js/contracts.js   contract templates, progress tracking, payouts
 js/main.js        state machine, input, save system, dive lifecycle, main loop
 docs/GDD.md       full game design document
 ```

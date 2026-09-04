@@ -85,28 +85,31 @@
 
 <!-- ===== SALVAGE BOAT / SHOP ===== -->
 <div id="shop" class="screen hidden">
-  <div class="shop-head">
-    <div><div class="label">THE SEABOUND SPIRIT · SALVAGE SHOP</div><div id="wallet" class="wallet">$0</div></div>
-    <div id="materials" class="materials"></div>
-    <div class="shop-tabs" id="shop-tabs"></div>
+  <div class="shop-top">
+    <div class="shop-title"><div class="label">THE SEABOUND SPIRIT</div><div class="shop-h">SALVAGE SHOP</div></div>
+    <div class="shop-money"><div class="label">BOAT ACCOUNT</div><div id="wallet" class="wallet">$0</div><div id="materials" class="materials"></div></div>
+    <button id="btn-menu" class="small">Main Menu</button>
   </div>
-  <div class="shop-body">
-    <div id="shop-list"></div>
-    <div id="shop-side">
-      <div class="label">LOADOUT</div>
-      <div id="loadout"></div>
-      <div class="label">BLACK MARKET PRICES</div>
-      <div id="market"></div>
-      <div class="label">CAREER</div>
-      <div id="career"></div>
-    </div>
+  <div class="shop-main">
+    <nav id="shop-cats"></nav>
+    <section id="shop-center">
+      <div class="label" id="rail-title">SUITS</div>
+      <div id="rail"></div>
+      <div id="detail"></div>
+    </section>
+    <aside id="shop-right">
+      <canvas id="diver-preview" width="240" height="200"></canvas>
+      <div class="label">CONTRACTS · paid at the boat</div><div id="contracts-side"></div>
+      <div class="label">LOADOUT</div><div id="loadout" class="side-box"></div>
+      <div class="label">BLACK MARKET</div><div id="market" class="side-box"></div>
+      <div class="label">CAREER</div><div id="career" class="side-box"></div>
+    </aside>
   </div>
   <div class="shop-foot">
-    <div class="label">SELECT DIVE SITE</div>
+    <div class="label">DIVE SITE</div>
     <div id="sites"></div>
-    <label class="chk"><input type="checkbox" id="storm-chk"> Dive in a heavy storm (+60% loot, rogue currents)</label>
+    <label class="chk"><input type="checkbox" id="storm-chk"> Heavy storm (+60% loot, rogue currents)</label>
     <button id="btn-dive" class="big gold">DIVE ▼</button>
-    <button id="btn-menu" class="small">Main Menu</button>
   </div>
 </div>
 
@@ -135,7 +138,9 @@
 <script src="js/creatures.js"></script>
 <script src="js/weapons.js"></script>
 <script src="js/render.js"></script>
+<script src="js/contracts.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/shop.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
